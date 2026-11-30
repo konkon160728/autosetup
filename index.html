@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android 自動初期設定 QRコード作成</title>
+<style>
+  :root { --ink:#1c2430; --sub:#5b6675; --line:#d5dbe3; --bg:#f4f6f9; --card:#fff; --accent:#0b6e4f; --warn:#a24b00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:24px; align-items:start; }
+  header { grid-column:1/-1; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  header p { margin:0; color:var(--sub); }
+  section, aside { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  section + section { margin-top:16px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  label:first-of-type { margin-top:0; }
+  input[type=text], input[type=password], select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; color:inherit; }
+  textarea { min-height:88px; font-family:Consolas,monospace; font-size:13px; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  .hint { font-size:12px; color:var(--sub); margin:4px 0 0; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .check { display:flex; gap:8px; align-items:center; font-weight:400; font-size:14px; margin:8px 0 0; }
+  .check input { width:18px; height:18px; }
+  aside { position:sticky; top:16px; text-align:center; }
+  #qr { background:#fff; padding:12px; min-height:200px; display:flex; align-items:center; justify-content:center; }
+  #qr svg { width:100%; height:auto; display:block; }
+  #status { font-size:13px; margin:8px 0; color:var(--sub); }
+  #status.err { color:var(--warn); font-weight:600; }
+  button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  details { text-align:left; margin-top:12px; }
+  pre { font-size:11px; background:var(--bg); padding:10px; border-radius:6px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+  ol { padding-left:20px; margin:0; font-size:14px; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } aside { position:static; } }
+  @media print { body { background:#fff; } section, header, .noprint { display:none !important; } main { display:block; } aside { border:0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Android 自動初期設定 QRコード作成</h1>
+    <p>入力した内容はこのページの中だけで処理され、どこにも送信されません。</p>
+    <p id="toolNote" hidden style="margin-top:8px;padding:8px 12px;border-left:4px solid var(--accent);background:#e7f3ee;color:var(--ink)"></p>
+  </header>
+
+  <div>
+    <section>
+      <h2>1. 管理アプリ (autosetup.apk)</h2>
+      <label for="dpcUrl">autosetup.apk を置いたURL</label>
+      <input type="text" id="dpcUrl" placeholder="https://example.com/autosetup.apk">
+      <p class="hint">初期化直後の端末がWi-Fi経由で取りに行きます。https のURLを推奨します。</p>
+      <label for="checksum">チェックサム</label>
+      <input type="text" id="checksum" placeholder="dist\checksum.txt の内容">
+      <p class="hint">または、下でAPKファイルを選ぶと自動で計算します。APKをビルドし直すたびに変わります。</p>
+      <input type="file" id="apkFile" accept=".apk" style="margin-top:6px">
+    </section>
+
+    <section>
+      <h2>2. Wi-Fi</h2>
+      <div class="row">
+        <div>
+          <label for="ssid">SSID</label>
+          <input type="text" id="ssid" autocomplete="off">
+        </div>
+        <div>
+          <label for="security">暗号化方式</label>
+          <select id="security">
+            <option value="WPA">WPA / WPA2 / WPA3</option>
+            <option value="WEP">WEP</option>
+            <option value="NONE">なし (パスワードなし)</option>
+          </select>
+        </div>
+      </div>
+      <label for="wifiPass">パスワード</label>
+      <input type="password" id="wifiPass" autocomplete="off">
+      <label class="check"><input type="checkbox" id="showPass">パスワードを表示</label>
+      <label class="check"><input type="checkbox" id="hidden">ステルスSSID (SSIDを非公開にしている)</label>
+      <p class="hint">QRコードにはWi-Fiのパスワードがそのまま入ります。印刷物の扱いに注意してください。</p>
+    </section>
+
+    <section>
+      <h2>3. 端末の設定</h2>
+      <label for="timeout">画面消灯までの時間</label>
+      <select id="timeout">
+        <option value="auto">自動 (消灯なし。できない機種は一番長い時間)</option>
+        <option value="2147483647">消灯なし</option>
+        <option value="1800000">30分</option>
+        <option value="600000">10分</option>
+      </select>
+      <label class="check"><input type="checkbox" id="stayOn" checked>充電中は画面を消灯しない</label>
+      <label class="check"><input type="checkbox" id="locOff" checked>位置情報をオフにする</label>
+      <label class="check"><input type="checkbox" id="backupOff" checked>バックアップをオフにする</label>
+      <label class="check"><input type="checkbox" id="keepApps" checked>プリインストールアプリを残す (キャリア版向け)</label>
+      <label class="check"><input type="checkbox" id="jaLocale" checked>言語を日本語、タイムゾーンを日本時間にする</label>
+      <label class="check"><input type="checkbox" id="btOff" checked>初期設定の完了後にBluetoothをオフにする</label>
+      <label class="check"><input type="checkbox" id="airplane" checked>初期設定の完了後に機内モードの案内を出す (オンにする操作は手動)</label>
+      <label class="check"><input type="checkbox" id="docomoOff" checked>ドコモのアプリをすべて止める (ドコモ初期設定を出さない)</label>
+      <p class="hint">dアカウント設定・ドコモメール・遠隔初期化なども使えなくなります。削除はしないので、端末の「自動初期設定」アプリから元に戻せます。ドコモ版以外の端末では何も起きません。</p>
+      <label for="hidePkgs">ほかに止めるアプリ (パッケージ名。カンマ区切り、末尾の * は前方一致)</label>
+      <input type="text" id="hidePkgs" placeholder="例: com.kddi.*, jp.softbank.*">
+    </section>
+
+    <section>
+      <h2>4. インストールするアプリ</h2>
+      <label for="apkUrls">APKのURL (1行に1つ)</label>
+      <textarea id="apkUrls" placeholder="https://example.com/app1.apk&#10;https://example.com/app2.apk"></textarea>
+      <p class="hint">上から順にダウンロードして自動インストールします。</p>
+    </section>
+
+    <section>
+      <h2>端末での手順</h2>
+      <ol>
+        <li>初期化済みの端末の電源を入れる。</li>
+        <li>最初の「ようこそ」画面の何もない所を、同じ場所で6回続けてタップする。</li>
+        <li>QRコードリーダーが起動したら、右のQRコードを読み取る。</li>
+        <li>あとは自動で進みます。機種ごとの同意画面が残った場合だけ手で進めてください。</li>
+      </ol>
+    </section>
+  </div>
+
+  <aside>
+    <div id="qr"></div>
+    <p id="status"></p>
+    <div class="noprint">
+      <button type="button" id="print">印刷</button>
+      <button type="button" class="ghost" id="copy">JSONをコピー</button>
+      <details>
+        <summary>QRコードの中身 (JSON)</summary>
+        <pre id="json"></pre>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var P = 'android.app.extra.PROVISIONING_';
+  var COMPONENT = 'jp.kitting.autosetup/.AdminReceiver';
+  var SAVE_KEY = 'autosetup-qr';
+  // Wi-Fiパスワードはブラウザに保存しない
+  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'timeout', 'stayOn', 'locOff', 'backupOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'docomoOff', 'hidePkgs', 'apkUrls'];
+  var payloadText = '';
+  var dlBase = '';   // 管理アプリが置かれているフォルダのURL(config.json から自動設定)
+
+  function val(id) { var e = $(id); return e.type === 'checkbox' ? e.checked : e.value.trim(); }
+
+  function build() {
+    var o = {};
+    o[P + 'DEVICE_ADMIN_COMPONENT_NAME'] = COMPONENT;
+    o[P + 'DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION'] = val('dpcUrl');
+    o[P + 'DEVICE_ADMIN_PACKAGE_CHECKSUM'] = val('checksum');
+    if (val('ssid')) {
+      o[P + 'WIFI_SSID'] = val('ssid');
+      o[P + 'WIFI_SECURITY_TYPE'] = val('security');
+      if (val('security') !== 'NONE') o[P + 'WIFI_PASSWORD'] = $('wifiPass').value;
+      if (val('hidden')) o[P + 'WIFI_HIDDEN'] = true;
+    }
+    o[P + 'LEAVE_ALL_SYSTEM_APPS_ENABLED'] = val('keepApps');
+    o[P + 'SKIP_ENCRYPTION'] = true;
+    o[P + 'SKIP_EDUCATION_SCREENS'] = true;
+    if (val('jaLocale')) {
+      o[P + 'LOCALE'] = 'ja_JP';
+      o[P + 'TIME_ZONE'] = 'Asia/Tokyo';
+    }
+    // 管理アプリへ渡す設定。値はすべて文字列にする
+    // 配信ツールのURLは長いので、共通部分を apk_base にまとめてQRコードを小さくする
+    var urls = val('apkUrls').split(/[\s,]+/).filter(Boolean);
+    var extras = {};
+    if (dlBase && urls.some(function (u) { return u.indexOf(dlBase) === 0; })) {
+      extras.apk_base = dlBase;
+      urls = urls.map(function (u) { return u.indexOf(dlBase) === 0 ? u.slice(dlBase.length) : u; });
+    }
+    o[P + 'ADMIN_EXTRAS_BUNDLE'] = Object.assign(extras, {
+      apk_urls: urls.join(','),
+      screen_timeout_ms: val('timeout'),
+      stay_on_plugged: String(val('stayOn')),
+      location_off: String(val('locOff')),
+      backup_off: String(val('backupOff')),
+      bluetooth_off: String(val('btOff')),
+      airplane_guide: String(val('airplane'))
+    });
+    var hide = val('hidePkgs').split(/[\s,]+/).filter(Boolean);
+    if (val('docomoOff')) hide = ['com.nttdocomo.*', 'jp.co.nttdocomo.*'].concat(hide);
+    if (hide.length) o[P + 'ADMIN_EXTRAS_BUNDLE'].hide_packages = hide.join(',');
+    return o;
+  }
+
+  function problems() {
+    var p = [];
+    if (!/^https?:\/\/\S+$/.test(val('dpcUrl'))) p.push('autosetup.apk のURLを入力してください');
+    if (!/^[A-Za-z0-9_-]{43}$/.test(val('checksum'))) p.push('チェックサムを入力するか、APKファイルを選んでください');
+    if (val('ssid') && val('security') !== 'NONE' && !$('wifiPass').value) p.push('Wi-Fiのパスワードを入力してください');
+    return p;
+  }
+
+  function render() {
+    var o = build();
+    payloadText = JSON.stringify(o);
+    var shown = JSON.parse(payloadText);
+    if (shown[P + 'WIFI_PASSWORD'] && !val('showPass')) shown[P + 'WIFI_PASSWORD'] = '********';
+    $('json').textContent = JSON.stringify(shown, null, 2);
+
+    var p = problems();
+    var st = $('status');
+    if (typeof qrcode === 'undefined') {
+      $('qr').textContent = '';
+      st.className = 'err';
+      st.textContent = 'QRコード用の部品を読み込めませんでした。インターネット接続を確認して再読み込みしてください。';
+      return;
+    }
+    if (p.length) {
+      $('qr').textContent = '';
+      st.className = 'err';
+      st.textContent = p.join(' / ');
+      return;
+    }
+    try {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      var qr = qrcode(0, 'L');
+      qr.addData(payloadText, 'Byte');
+      qr.make();
+      $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+      st.className = '';
+      st.textContent = 'この内容で読み取れます (' + qr.getModuleCount() + '×' + qr.getModuleCount() + ' セル)';
+    } catch (e) {
+      $('qr').textContent = '';
+      st.className = 'err';
+      st.textContent = '内容が多すぎてQRコードにできません。アプリのURLを減らすか短くしてください。';
+    }
+  }
+
+  function persist() {
+    var s = {};
+    saved.forEach(function (id) { s[id] = val(id); });
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* 保存できなくても動作に支障はない */ }
+  }
+
+  function restore() {
+    var s;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { s = {}; }
+    saved.forEach(function (id) {
+      if (!(id in s)) return;
+      var e = $(id);
+      if (e.type === 'checkbox') e.checked = !!s[id]; else e.value = s[id];
+    });
+  }
+
+  $('apkFile').addEventListener('change', function () {
+    var f = this.files[0];
+    if (!f) return;
+    f.arrayBuffer().then(function (buf) { return crypto.subtle.digest('SHA-256', buf); }).then(function (hash) {
+      var bin = '';
+      new Uint8Array(hash).forEach(function (b) { bin += String.fromCharCode(b); });
+      $('checksum').value = btoa(bin).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      persist(); render();
+    }).catch(function () {
+      $('status').className = 'err';
+      $('status').textContent = 'チェックサムを計算できませんでした。checksum.txt の内容を貼り付けてください。';
+    });
+  });
+  $('showPass').addEventListener('change', function () { $('wifiPass').type = this.checked ? 'text' : 'password'; });
+  $('print').addEventListener('click', function () { window.print(); });
+  $('copy').addEventListener('click', function () {
+    var b = this;
+    navigator.clipboard.writeText(payloadText).then(function () {
+      b.textContent = 'コピーしました';
+      setTimeout(function () { b.textContent = 'JSONをコピー'; }, 1500);
+    });
+  });
+  document.querySelectorAll('input:not([type=file]), select, textarea').forEach(function (e) {
+    e.addEventListener('input', function () { persist(); render(); });
+    e.addEventListener('change', function () { persist(); render(); });
+  });
+
+  restore();
+  render();
+
+  // 配信ツールから開いた場合は、URL・チェックサム・アプリ一覧を自動入力する
+  if (/^https?:$/.test(location.protocol)) {
+    fetch('config.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (!c || !c.dpcUrl || !c.checksum) return;
+      // 相対パスで書かれていても、このページの場所を基準に完全なURLへ直す
+      var abs = function (u) { return new URL(u, location.href).href; };
+      var dpc = abs(c.dpcUrl);
+      var apps = (c.apps || []).map(abs);
+      dlBase = dpc.slice(0, dpc.lastIndexOf('/') + 1);
+      $('dpcUrl').value = dpc;
+      $('checksum').value = c.checksum;
+      $('apkUrls').value = apps.join('\n');
+      $('toolNote').hidden = false;
+      $('toolNote').textContent = c.tool
+        ? '配信ツールから自動入力しました(アプリ ' + apps.length + ' 個)。'
+          + 'このQRコードは配信ツールを動かしている間だけ有効です。apps フォルダの中身を変えたら、このページを再読み込みしてください。'
+        : '最新版の管理アプリを自動で設定しました' + (c.built ? '(' + c.built + ' 版)' : '') + '。'
+          + 'Wi-Fiを入力して、表示されたQRコードを端末で読み取ってください。';
+      render();
+    }).catch(function () { /* ツール経由でなければ手入力のまま使う */ });
+  }
+})();
+</script>
+</body>
+</html>
