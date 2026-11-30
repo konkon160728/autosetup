@@ -1,8 +1,7 @@
 {
-    "dpcUrl":  "autosetup-368fad1fc702.apk",
-    "checksum":  "No-tH8cCysw_afxPn6Xstx1WN8MWmWEKzPFE9oQFm6s",
-    "apps":  [
-
-             ],
-    "built":  "2026-11-30 12:00"
+    "locked":  true,
+    "iter":  200000,
+    "salt":  "PMVrtZ28SHT7SBy5l05pJQ==",
+    "iv":  "LEyka8B5GfymuW9jgAeTRg==",
+    "data":  "xscRieF3DYDbhfVeMIV8bJBcPvBSBhuc76u/VZUqi25foK+qRPGg1GPxvhpZAnlF8Amw7qMNQ6rA9W5iJjGDHYG9kVlE87JIZqsXm0vCuV1xr2sPlyH+ylJAZvXMsYibpIDC+dWJ6zsP2ziTnLemyZ58todB7S5kSE8y0rjnf5ikQwSXygUDwaRRTNTGqADLGNHoUXoRnbE2sMecbu+Zxq9YepvmVrey7e0I0sOcnuo+D64aF2+liMsCaIs4qKjH"
 }
