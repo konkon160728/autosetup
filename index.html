@@ -34,12 +34,28 @@
   details { text-align:left; margin-top:12px; }
   pre { font-size:11px; background:var(--bg); padding:10px; border-radius:6px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
   ol { padding-left:20px; margin:0; font-size:14px; }
+  #lock { max-width:640px; margin:28px auto; padding:0 20px; }
+  #lock form { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:24px; }
+  #lock p { margin:8px 0 16px; color:var(--sub); font-size:14px; }
+  #lock button { width:100%; margin-top:12px; padding:12px; font-weight:600; }
+  #lock #lockMsg { color:var(--warn); font-weight:600; min-height:1.6em; margin:6px 0 0; }
+  [hidden] { display:none !important; }
   @media (max-width:860px) { main { grid-template-columns:1fr; } aside { position:static; } }
   @media print { body { background:#fff; } section, header, .noprint { display:none !important; } main { display:block; } aside { border:0; } }
 </style>
 </head>
 <body>
-<main>
+<div id="lock" hidden>
+  <form id="lockForm">
+    <h1>初期設定用 QRコード生成</h1>
+    <p>利用するには合言葉を入力してください。<br>※入力した合言葉・Wi-Fi情報・パスワードはブラウザ内だけで処理され、外部へは一切送信されません。</p>
+    <label for="lockPass">合言葉</label>
+    <input type="password" id="lockPass" autocomplete="off" placeholder="合言葉を入力">
+    <p id="lockMsg" class="hint" role="alert"></p>
+    <button type="submit">ロック解除</button>
+  </form>
+</div>
+<main id="app">
   <header>
     <h1>Android 自動初期設定 QRコード作成</h1>
     <p>入力した内容はこのページの中だけで処理され、どこにも送信されません。</p>
@@ -281,8 +297,56 @@
   render();
 
   // 配信ツールから開いた場合は、URL・チェックサム・アプリ一覧を自動入力する
+  var PASS_KEY = 'autosetup-pass';
+  function unb64(s) { return Uint8Array.from(atob(s), function (ch) { return ch.charCodeAt(0); }); }
+
+  // 合言葉から鍵を作って config を復号する。合言葉が違えば復号に失敗する
+  function unlock(c, pass) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(c.salt), iterations: c.iter, hash: 'SHA-256' },
+        base, { name: 'AES-CBC', length: 256 }, false, ['decrypt']);
+    }).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-CBC', iv: unb64(c.iv) }, key, unb64(c.data));
+    }).then(function (buf) {
+      var o = JSON.parse(new TextDecoder().decode(buf));
+      if (!o.dpcUrl || !o.checksum) throw new Error('bad');
+      return o;
+    });
+  }
+
+  function askPass(c) {
+    $('app').hidden = true;
+    $('lock').hidden = false;
+    $('lockPass').focus();
+    $('lockForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var pass = $('lockPass').value.trim();
+      if (!pass) return;
+      unlock(c, pass).then(function (o) {
+        try { sessionStorage.setItem(PASS_KEY, pass); } catch (e) { /* 保存できなければ次回また聞く */ }
+        $('lock').hidden = true;
+        $('app').hidden = false;
+        apply(o);
+      }).catch(function () {
+        $('lockMsg').textContent = '合言葉が違います。';
+        $('lockPass').select();
+      });
+    });
+  }
+
   if (/^https?:$/.test(location.protocol)) {
+    // 合言葉つきかどうかが分かるまで、中身は見せない
+    $('app').hidden = true;
     fetch('config.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (!c || !c.locked) { $('app').hidden = false; apply(c); return; }
+      var remembered = null;
+      try { remembered = sessionStorage.getItem(PASS_KEY); } catch (e) { /* 使えなければ聞く */ }
+      if (!remembered) { askPass(c); return; }
+      unlock(c, remembered).then(function (o) { $('app').hidden = false; apply(o); }).catch(function () { askPass(c); });
+    }).catch(function () { $('app').hidden = false; /* ツール経由でなければ手入力のまま使う */ });
+  }
+
+  function apply(c) {
       if (!c || !c.dpcUrl || !c.checksum) return;
       // 相対パスで書かれていても、このページの場所を基準に完全なURLへ直す
       var abs = function (u) { return new URL(u, location.href).href; };
@@ -299,7 +363,6 @@
         : '最新版の管理アプリを自動で設定しました' + (c.built ? '(' + c.built + ' 版)' : '') + '。'
           + 'Wi-Fiを入力して、表示されたQRコードを端末で読み取ってください。';
       render();
-    }).catch(function () { /* ツール経由でなければ手入力のまま使う */ });
   }
 })();
 </script>
