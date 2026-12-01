@@ -76,6 +76,11 @@
 
     <section>
       <h2>2. Wi-Fi</h2>
+      <div id="wifiPresetBox" hidden>
+        <label for="wifiPreset">使うWi-Fiを選ぶ</label>
+        <select id="wifiPreset"></select>
+        <p class="hint" style="margin-bottom:12px">選ぶと、下のSSIDとパスワードが自動で入ります。一覧にないWi-Fiは「手入力」を選んでください。</p>
+      </div>
       <div class="row">
         <div>
           <label for="ssid">SSID</label>
@@ -349,7 +354,37 @@
     }).catch(function () { $('app').hidden = false; /* ツール経由でなければ手入力のまま使う */ });
   }
 
+  // 登録済みのWi-Fiをプルダウンにする。パスワードは暗号化された設定の中にだけ入っている
+  var WIFI_KEY = 'autosetup-wifi';
+  function setupWifi(list) {
+    if (!list || !list.length) return;
+    var sel = $('wifiPreset');
+    sel.innerHTML = '';
+    list.concat([{ name: '手入力', ssid: '' }]).forEach(function (w, i) {
+      var o = document.createElement('option');
+      o.value = w.ssid; o.textContent = w.name || w.ssid;
+      sel.appendChild(o);
+    });
+    var pick = function () {
+      var w = list.filter(function (x) { return x.ssid === sel.value; })[0];
+      try { localStorage.setItem(WIFI_KEY, sel.value); } catch (e) { /* 覚えられなくても動く */ }
+      if (!w) { $('wifiPass').value = ''; persist(); render(); return; }   // 手入力
+      $('ssid').value = w.ssid;
+      $('security').value = w.security || 'WPA';
+      $('wifiPass').value = w.password || '';
+      $('hidden').checked = !!w.hidden;
+      persist(); render();
+    };
+    sel.addEventListener('change', pick);
+    var last = null;
+    try { last = localStorage.getItem(WIFI_KEY); } catch (e) { /* 初回扱い */ }
+    if (last !== null && Array.prototype.some.call(sel.options, function (o) { return o.value === last; })) sel.value = last;
+    $('wifiPresetBox').hidden = false;
+    pick();
+  }
+
   function apply(c) {
+      if (c && c.wifi) setupWifi(c.wifi);
       if (!c || !c.dpcUrl || !c.checksum) return;
       // 相対パスで書かれていても、このページの場所を基準に完全なURLへ直す
       var abs = function (u) { return new URL(u, location.href).href; };
