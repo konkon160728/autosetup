@@ -113,6 +113,8 @@
       <label class="check"><input type="checkbox" id="jaLocale" checked>言語を日本語、タイムゾーンを日本時間にする</label>
       <label class="check"><input type="checkbox" id="btOff" checked>初期設定の完了後にBluetoothをオフにする</label>
       <label class="check"><input type="checkbox" id="airplane" checked>初期設定の完了後に機内モードの案内を出す (オンにする操作は手動)</label>
+      <label class="check"><input type="checkbox" id="autoRelease" checked>初期設定の完了後に管理を自動で解除する (Googleアカウントを端末で新規作成できるようにする)</label>
+      <p class="hint">解除後も「出荷時の状態に戻す」ボタンは使えます(確認のタップが数回増えます)。止めたキャリアアプリは元に戻せなくなります。</p>
       <label class="check"><input type="checkbox" id="docomoOff" checked>ドコモのアプリをすべて止める (ドコモ初期設定を出さない)</label>
       <p class="hint">dアカウント設定・ドコモメール・遠隔初期化なども使えなくなります。削除はしないので、端末の「自動初期設定」アプリから元に戻せます。ドコモ版以外の端末では何も起きません。</p>
       <label for="hidePkgs">ほかに止めるアプリ (パッケージ名。カンマ区切り、末尾の * は前方一致)</label>
@@ -159,7 +161,7 @@
   var COMPONENT = 'jp.kitting.autosetup/.AdminReceiver';
   var SAVE_KEY = 'autosetup-qr';
   // Wi-Fiパスワードはブラウザに保存しない
-  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'timeout', 'stayOn', 'locOff', 'backupOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'docomoOff', 'hidePkgs', 'apkUrls'];
+  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'timeout', 'stayOn', 'locOff', 'backupOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
   var payloadText = '';
   var dlBase = '';   // 管理アプリが置かれているフォルダのURL(config.json から自動設定)
 
@@ -198,7 +200,8 @@
       location_off: String(val('locOff')),
       backup_off: String(val('backupOff')),
       bluetooth_off: String(val('btOff')),
-      airplane_guide: String(val('airplane'))
+      airplane_guide: String(val('airplane')),
+      auto_release: String(val('autoRelease'))
     });
     var hide = val('hidePkgs').split(/[\s,]+/).filter(Boolean);
     if (val('docomoOff')) hide = ['com.nttdocomo.*', 'jp.co.nttdocomo.*'].concat(hide);
