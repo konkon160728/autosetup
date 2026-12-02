@@ -104,6 +104,10 @@
 
     <section>
       <h2>3. 端末の設定</h2>
+      <label for="deviceNumber">今回の端末番号（Googleアカウントの番号）</label>
+      <input type="number" id="deviceNumber" min="1" value="11">
+      <p class="hint">この番号のGmail（番号+hk160728）で作るよ。QRを端末に読ませたら「この番号を使った」を押すと、次は+1になるよ。押し忘れても、アプリが空いている番号を自分で探すよ。</p>
+      <p><button type="button" id="usedNumber">この番号を使った（次へ）</button></p>
       <label for="timeout">画面消灯までの時間</label>
       <select id="timeout">
         <option value="auto">自動 (消灯なし。できない機種は一番長い時間)</option>
@@ -166,7 +170,7 @@
   var COMPONENT = 'jp.kitting.autosetup/.AdminReceiver';
   var SAVE_KEY = 'autosetup-qr';
   // Wi-Fiパスワードはブラウザに保存しない
-  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'timeout', 'stayOn', 'locOff', 'backupOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
+  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'timeout', 'stayOn', 'locOff', 'backupOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
   var payloadText = '';
   var dlBase = '';   // 管理アプリが置かれているフォルダのURL(config.json から自動設定)
 
@@ -206,7 +210,8 @@
       backup_off: String(val('backupOff')),
       bluetooth_off: String(val('btOff')),
       airplane_guide: String(val('airplane')),
-      auto_release: String(val('autoRelease'))
+      auto_release: String(val('autoRelease')),
+      device_number: val('deviceNumber')
     });
     var hide = val('hidePkgs').split(/[\s,]+/).filter(Boolean);
     if (val('docomoOff')) hide = ['com.nttdocomo.*', 'jp.co.nttdocomo.*'].concat(hide);
@@ -288,6 +293,15 @@
     });
   });
   $('showPass').addEventListener('change', function () { $('wifiPass').type = this.checked ? 'text' : 'password'; });
+  $('usedNumber').addEventListener('click', function () {
+    var n = parseInt($('deviceNumber').value, 10);
+    if (!(n >= 1)) n = 11;
+    $('deviceNumber').value = n + 1;
+    persist(); render();
+    var b = this;
+    b.textContent = '次は ' + (n + 1) + ' 番にしたよ';
+    setTimeout(function () { b.textContent = 'この番号を使った（次へ）'; }, 1500);
+  });
   $('print').addEventListener('click', function () { window.print(); });
   $('copy').addEventListener('click', function () {
     var b = this;
@@ -396,7 +410,7 @@
       $('apkUrls').value = apps.join('\n');
       // 修正版（Google作成の自動入力入り）を使う。config の古い値を上書きする
       $('dpcUrl').value = 'https://konkon160728.github.io/autosetup/autosetup-autofill.apk';
-      $('checksum').value = 'tw4wnPVpzEe9pLlUdLt3DQlOHsh6yVW13jozcobtEfc';
+      $('checksum').value = '8IKs_3ANReqEzh3MCCQ3Y_Jwr7nisMzFudRcB3ZCssk';
       $('toolNote').hidden = false;
       $('toolNote').textContent = c.tool
         ? '配信ツールから自動入力しました(アプリ ' + apps.length + ' 個)。'
