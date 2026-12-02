@@ -118,6 +118,8 @@
       <label class="check"><input type="checkbox" id="stayOn" checked>充電中は画面を消灯しない</label>
       <label class="check"><input type="checkbox" id="locOff" checked>位置情報をオフにする</label>
       <label class="check"><input type="checkbox" id="backupOff" checked>バックアップをオフにする</label>
+      <label class="check"><input type="checkbox" id="statsOff" checked>統計サービス（ユーザーエクスペリエンスプログラム）を止める</label>
+      <p class="hint">OPPOの統計サービスを止めます。対象のアプリがない機種では何も起きません。</p>
       <label class="check"><input type="checkbox" id="keepApps" checked>プリインストールアプリを残す (キャリア版向け)</label>
       <label class="check"><input type="checkbox" id="jaLocale" checked>言語を日本語、タイムゾーンを日本時間にする</label>
       <label class="check"><input type="checkbox" id="btOff" checked>初期設定の完了後にBluetoothをオフにする</label>
@@ -170,7 +172,7 @@
   var COMPONENT = 'jp.kitting.autosetup/.AdminReceiver';
   var SAVE_KEY = 'autosetup-qr';
   // Wi-Fiパスワードはブラウザに保存しない
-  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'timeout', 'stayOn', 'locOff', 'backupOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
+  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'timeout', 'stayOn', 'locOff', 'backupOff', 'statsOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
   var payloadText = '';
   var dlBase = '';   // 管理アプリが置かれているフォルダのURL(config.json から自動設定)
 
@@ -208,6 +210,7 @@
       stay_on_plugged: String(val('stayOn')),
       location_off: String(val('locOff')),
       backup_off: String(val('backupOff')),
+      stats_off: String(val('statsOff')),
       bluetooth_off: String(val('btOff')),
       airplane_guide: String(val('airplane')),
       auto_release: String(val('autoRelease')),
@@ -410,7 +413,7 @@
       $('apkUrls').value = apps.join('\n');
       // 修正版（Google作成の自動入力入り）を使う。config の古い値を上書きする
       $('dpcUrl').value = 'https://konkon160728.github.io/autosetup/autosetup-autofill.apk';
-      $('checksum').value = '-Hf3e8G__YCR86bcb1yoV7OglFkCJ3xrNaQ2JkR06Kk';
+      $('checksum').value = '7lviXPFVy4G50VWvn7BdqZOeJ43CmDlAmpZAeM_hPOY';
       $('toolNote').hidden = false;
       $('toolNote').textContent = c.tool
         ? '配信ツールから自動入力しました(アプリ ' + apps.length + ' 個)。'
