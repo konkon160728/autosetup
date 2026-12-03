@@ -114,6 +114,9 @@
       <label for="forwardTo">転送先メール（②のGmail転送設定で使う）</label>
       <input type="text" id="forwardTo" value="254hina160728@gmail.com">
       <p class="hint">作ったGmailのメールをここへ転送するよ。空なら 254hina160728@gmail.com にするよ。端末の転送設定の画面でも変えられるよ。</p>
+      <label for="recordUrl">記録先URL（作った情報をシートへ送る）</label>
+      <input type="text" id="recordUrl" placeholder="例： https://script.google.com/macros/s/……/exec">
+      <p class="hint">空なら送らないよ。Apps ScriptのウェブアプリURLを入れてね。作ったGmail・転送先・Apple IDが作れたかを、TikTok管理の「Gmail一覧」へ送るよ。</p>
       <label for="timeout">画面消灯までの時間</label>
       <select id="timeout">
         <option value="auto">自動 (消灯なし。できない機種は一番長い時間)</option>
@@ -178,7 +181,7 @@
   var COMPONENT = 'jp.kitting.autosetup/.AdminReceiver';
   var SAVE_KEY = 'autosetup-qr';
   // Wi-Fiパスワードはブラウザに保存しない
-  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'customUsername', 'forwardTo', 'timeout', 'stayOn', 'locOff', 'backupOff', 'statsOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
+  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'customUsername', 'forwardTo', 'recordUrl', 'timeout', 'stayOn', 'locOff', 'backupOff', 'statsOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
   var payloadText = '';
   var dlBase = '';   // 管理アプリが置かれているフォルダのURL(config.json から自動設定)
 
@@ -236,7 +239,8 @@
       auto_release: String(val('autoRelease')),
       device_number: val('deviceNumber'),
       custom_username: customUsername(),
-      forward_to: forwardTo()
+      forward_to: forwardTo(),
+      record_url: val('recordUrl')
     });
     var hide = val('hidePkgs').split(/[\s,]+/).filter(Boolean);
     if (val('docomoOff')) hide = ['com.nttdocomo.*', 'jp.co.nttdocomo.*'].concat(hide);
@@ -435,7 +439,7 @@
       $('apkUrls').value = apps.join('\n');
       // 修正版（Google作成の自動入力入り）を使う。config の古い値を上書きする
       $('dpcUrl').value = 'https://konkon160728.github.io/autosetup/autosetup-autofill.apk';
-      $('checksum').value = 'DzobqWd8BdkAxRft9eE4Lui83q9WHKC4kRDbP1WykdU';
+      $('checksum').value = 'BRHu_AcZHW-h9WuLMvv8oixr9IMNW418niMlsDxysTs';
       $('toolNote').hidden = false;
       $('toolNote').textContent = c.tool
         ? '配信ツールから自動入力しました(アプリ ' + apps.length + ' 個)。'
