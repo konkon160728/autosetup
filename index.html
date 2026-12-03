@@ -115,7 +115,7 @@
       <input type="text" id="forwardTo" value="254hina160728@gmail.com">
       <p class="hint">作ったGmailのメールをここへ転送するよ。空なら 254hina160728@gmail.com にするよ。端末の転送設定の画面でも変えられるよ。</p>
       <label for="recordUrl">記録先URL（作った情報をシートへ送る）</label>
-      <input type="text" id="recordUrl" placeholder="例： https://script.google.com/macros/s/……/exec">
+      <input type="text" id="recordUrl" value="https://script.google.com/macros/s/AKfycbzqsjiwE6Ib4TzsLmFTo8zYKzW6ZGhS0QlwMXzCee43E49aPGS_EruuPqIHJEESbPqB/exec" placeholder="例： https://script.google.com/macros/s/……/exec" value="https://script.google.com/macros/s/AKfycbzqsjiwE6Ib4TzsLmFTo8zYKzW6ZGhS0QlwMXzCee43E49aPGS_EruuPqIHJEESbPqB/exec">
       <p class="hint">空なら送らないよ。Apps ScriptのウェブアプリURLを入れてね。作ったGmail・転送先・Apple IDが作れたかを、TikTok管理の「Gmail一覧」へ送るよ。</p>
       <label for="timeout">画面消灯までの時間</label>
       <select id="timeout">
@@ -439,7 +439,7 @@
       $('apkUrls').value = apps.join('\n');
       // 修正版（Google作成の自動入力入り）を使う。config の古い値を上書きする
       $('dpcUrl').value = 'https://konkon160728.github.io/autosetup/autosetup-autofill.apk';
-      $('checksum').value = 'BRHu_AcZHW-h9WuLMvv8oixr9IMNW418niMlsDxysTs';
+      $('checksum').value = 'DY8SnIhALqdPMQKe0Jo2UOud2m6a5C89pQ-AxGUeLMI';
       $('toolNote').hidden = false;
       $('toolNote').textContent = c.tool
         ? '配信ツールから自動入力しました(アプリ ' + apps.length + ' 個)。'
