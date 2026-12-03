@@ -111,6 +111,9 @@
       <label for="customUsername">任意のGmail（イレギュラー用）</label>
       <input type="text" id="customUsername" placeholder="例： suzuki123（@gmail.com はいらない）">
       <p class="hint">空なら上の番号から自動で作るよ（番号+hk160728）。好きなメアドで作りたいときだけ入れてね。名前・性別・生年月日は上の番号のものを使うよ。③のApple IDもこのメアドで作るよ。</p>
+      <label for="forwardTo">転送先メール（②のGmail転送設定で使う）</label>
+      <input type="text" id="forwardTo" value="254hina160728@gmail.com">
+      <p class="hint">作ったGmailのメールをここへ転送するよ。空なら 254hina160728@gmail.com にするよ。端末の転送設定の画面でも変えられるよ。</p>
       <label for="timeout">画面消灯までの時間</label>
       <select id="timeout">
         <option value="auto">自動 (消灯なし。できない機種は一番長い時間)</option>
@@ -175,7 +178,7 @@
   var COMPONENT = 'jp.kitting.autosetup/.AdminReceiver';
   var SAVE_KEY = 'autosetup-qr';
   // Wi-Fiパスワードはブラウザに保存しない
-  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'customUsername', 'timeout', 'stayOn', 'locOff', 'backupOff', 'statsOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
+  var saved = ['dpcUrl', 'checksum', 'ssid', 'security', 'hidden', 'deviceNumber', 'customUsername', 'forwardTo', 'timeout', 'stayOn', 'locOff', 'backupOff', 'statsOff', 'keepApps', 'jaLocale', 'btOff', 'airplane', 'autoRelease', 'docomoOff', 'hidePkgs', 'apkUrls'];
   var payloadText = '';
   var dlBase = '';   // 管理アプリが置かれているフォルダのURL(config.json から自動設定)
 
@@ -186,6 +189,13 @@
     var v = val('customUsername');
     if (!v) return '';
     return v.replace(/@gmail\.com$/i, '').trim().toLowerCase();
+  }
+
+  // 転送先メール：空ならアプリ側の初期値（254hina160728@gmail.com）を使う
+  function forwardTo() {
+    var v = val('forwardTo');
+    if (!v) return '';
+    return v.trim().toLowerCase();
   }
 
   function build() {
@@ -225,7 +235,8 @@
       airplane_guide: String(val('airplane')),
       auto_release: String(val('autoRelease')),
       device_number: val('deviceNumber'),
-      custom_username: customUsername()
+      custom_username: customUsername(),
+      forward_to: forwardTo()
     });
     var hide = val('hidePkgs').split(/[\s,]+/).filter(Boolean);
     if (val('docomoOff')) hide = ['com.nttdocomo.*', 'jp.co.nttdocomo.*'].concat(hide);
@@ -424,7 +435,7 @@
       $('apkUrls').value = apps.join('\n');
       // 修正版（Google作成の自動入力入り）を使う。config の古い値を上書きする
       $('dpcUrl').value = 'https://konkon160728.github.io/autosetup/autosetup-autofill.apk';
-      $('checksum').value = 'PzylirRgoczN7irvINYznPP7zhQoTmOfApZAgdvqetM';
+      $('checksum').value = 'DzobqWd8BdkAxRft9eE4Lui83q9WHKC4kRDbP1WykdU';
       $('toolNote').hidden = false;
       $('toolNote').textContent = c.tool
         ? '配信ツールから自動入力しました(アプリ ' + apps.length + ' 個)。'
